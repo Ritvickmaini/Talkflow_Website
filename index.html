@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Talkflow — The Human Side of WhatsApp</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wa-green: #25D366;
+    --wa-dark: #0b141a;
+    --wa-panel: #202c33;
+    --wa-accent: #00a884;
+    --text-primary: #e9edef;
+    --text-sec: #8696a0;
+    --danger: #ef4444;
+    --glow: rgba(37, 211, 102, 0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+  
+  body {
+    background-color: #090e11; /* WhatsApp Web Dark Background */
+    background-image: radial-gradient(circle at 50% 0%, #102a20 0%, #090e11 60%);
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+
+  /* --- UTILITIES & ANIMATIONS --- */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+  }
+  .reveal.active {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  p { line-height: 1.6; color: var(--text-sec); }
+
+  /* --- NAV --- */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    backdrop-filter: blur(12px);
+    background: rgba(11, 20, 26, 0.7);
+    z-index: 100;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .logo {
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--wa-green);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo::before {
+    content: '';
+    display: block;
+    width: 12px; height: 12px;
+    background: var(--wa-green);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--wa-green);
+  }
+  .btn-nav {
+    background: var(--wa-accent);
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 24px;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: 0.3s;
+  }
+  .btn-nav:hover { transform: scale(1.05); box-shadow: 0 0 20px var(--glow); }
+
+  /* --- HERO (3D PARALLAX) --- */
+  header {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    perspective: 1000px;
+    overflow: hidden;
+    padding-top: 80px;
+  }
+  
+  .hero-content {
+    text-align: center;
+    z-index: 10;
+    max-width: 800px;
+  }
+  
+  h1 {
+    font-size: clamp(3rem, 5vw, 5rem);
+    background: linear-gradient(135deg, #fff 30%, var(--wa-green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 24px;
+  }
+
+  .hero-sub {
+    font-size: 1.25rem;
+    max-width: 600px;
+    margin: 0 auto 40px;
+  }
+
+  .cta-group {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+  }
+
+  .btn-primary {
+    padding: 18px 40px;
+    background: var(--wa-green);
+    color: #000;
+    border-radius: 99px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: 0.3s;
+    box-shadow: 0 0 30px rgba(37, 211, 102, 0.2);
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 0 50px rgba(37, 211, 102, 0.5); }
+  
+  .btn-ghost {
+    padding: 18px 40px;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    border-radius: 99px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: 0.3s;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+
+  /* 3D FLOATING BUBBLES */
+  .bubble-field {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .chat-bubble {
+    position: absolute;
+    padding: 14px 24px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    opacity: 0.8;
+    transition: transform 0.1s ease-out;
+  }
+  .cb-left {
+    background: var(--wa-panel);
+    border-bottom-left-radius: 4px;
+    color: var(--text-primary);
+  }
+  .cb-right {
+    background: var(--wa-accent);
+    border-bottom-right-radius: 4px;
+    color: #fff;
+  }
+  /* Positioning bubbles */
+  .b1 { top: 20%; left: 10%; transform: rotate(-5deg) translateZ(50px); }
+  .b2 { top: 30%; right: 15%; transform: rotate(5deg) translateZ(20px); }
+  .b3 { bottom: 25%; left: 15%; transform: rotate(3deg) translateZ(80px); }
+  .b4 { bottom: 15%; right: 10%; transform: rotate(-8deg) translateZ(60px); }
+
+  /* --- SECTIONS COMMON --- */
+  section {
+    padding: 140px 20px;
+    max-width: 1200px;
+    margin: auto;
+  }
+  .section-title {
+    text-align: center;
+    margin-bottom: 80px;
+  }
+  .section-title h2 { font-size: 2.5rem; margin-bottom: 15px; color: #fff; }
+  .highlight { color: var(--wa-green); }
+
+  /* --- STORY SIMULATOR (The "Hook") --- */
+  .simulator-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+  }
+  
+  @media(max-width: 900px) { .simulator-container { grid-template-columns: 1fr; } }
+
+  .chat-ui {
+    background: #000;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 30px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    position: relative;
+  }
+  /* Chat Header */
+  .chat-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 20px;
+  }
+  .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center; justify-content: center;
+    font-weight: bold;
+    font-size: 0.8rem;
+  }
+  .av-bot { background: var(--danger); color: #fff; }
+  .av-human { background: var(--wa-green); color: #000; }
+  
+  .chat-body { display: flex; flex-direction: column; gap: 15px; }
+  .msg {
+    max-width: 80%;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  .msg.in { background: var(--wa-panel); border-top-left-radius: 0; align-self: flex-start; }
+  .msg.out { background: var(--wa-accent); color: #fff; border-top-right-radius: 0; align-self: flex-end; }
+  
+  .status { font-size: 0.75rem; color: var(--text-sec); margin-top: 5px; text-align: right; }
+
+  /* --- FEATURES (3D CARDS) --- */
+  .grid-3d {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 30px;
+    perspective: 1000px;
+  }
+
+  .card-3d {
+    background: rgba(32, 44, 51, 0.6);
+    border: 1px solid rgba(255,255,255,0.05);
+    padding: 40px;
+    border-radius: 24px;
+    transition: transform 0.1s;
+    transform-style: preserve-3d;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  /* Gradient Border Glow effect */
+  .card-3d::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--wa-green), transparent);
+    opacity: 0.5;
+  }
+
+  .card-3d h3 {
+    font-size: 1.5rem;
+    margin-bottom: 15px;
+    color: #fff;
+    transform: translateZ(20px); /* 3D pop */
+  }
+  .card-3d p {
+    transform: translateZ(10px);
+  }
+  .icon-box {
+    width: 50px; height: 50px;
+    background: rgba(37, 211, 102, 0.1);
+    border-radius: 12px;
+    display: flex;
+    align-items: center; justify-content: center;
+    color: var(--wa-green);
+    margin-bottom: 24px;
+    font-size: 1.5rem;
+    transform: translateZ(30px);
+  }
+
+  /* --- ACCESS SECTION --- */
+  .access-box {
+    background: linear-gradient(180deg, var(--wa-panel) 0%, rgba(11,20,26,1) 100%);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 30px;
+    padding: 60px;
+    text-align: center;
+    max-width: 700px;
+    margin: auto;
+    position: relative;
+  }
+  .access-box::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 30px;
+    padding: 1px;
+    background: linear-gradient(45deg, transparent, var(--wa-green), transparent);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 40px;
+  }
+  input, textarea {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 16px;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 1rem;
+    transition: 0.3s;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--wa-green);
+    box-shadow: 0 0 15px rgba(37,211,102,0.1);
+  }
+
+  /* --- FOOTER --- */
+  footer {
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding: 60px;
+    text-align: center;
+    color: var(--text-sec);
+    background: #000;
+  }
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Talkflow</div>
+  <a href="#access" class="btn-nav">Get Access</a>
+</nav>
+
+<header id="home">
+  <div class="bubble-field" id="scene">
+    <div class="chat-bubble cb-left b1">Is this a bot? 🤖</div>
+    <div class="chat-bubble cb-right b2">Nope, 100% human.</div>
+    <div class="chat-bubble cb-left b3">How do you scale this?</div>
+    <div class="chat-bubble cb-right b4">We automate the logistics, not the chat.</div>
+  </div>
+
+  <div class="hero-content reveal">
+    <h1>WhatsApp Outreach,<br>Rebuilt for <span class="highlight">Humans</span>.</h1>
+    <p class="hero-sub">
+      Businesses lost replies because they sounded like machines.
+      Talkflow removes the API, the templates, and the robotic vibe.
+    </p>
+    <div class="cta-group">
+      <a href="#access" class="btn-primary">Request Access</a>
+      <a href="#story" class="btn-ghost">The Story</a>
+    </div>
+  </div>
+</header>
+
+<section id="story">
+  <div class="simulator-container">
+    <div class="text-side reveal">
+      <div class="icon-box" style="background: rgba(239, 68, 68, 0.1); color: var(--danger);">✕</div>
+      <h2>The Problem:<br>Marketing Feels Fake.</h2>
+      <p>
+        WhatsApp was built for friends. When businesses started using APIs and strict templates, they broke the unwritten rule of the platform.
+      </p>
+      <br>
+      <p>
+        <strong>The result?</strong> Users smell automation instantly. They ignore, archive, or block. High volume, zero connection.
+      </p>
+    </div>
+
+    <div class="chat-ui reveal" style="transform: rotate(-2deg);">
+      <div class="chat-header">
+        <div class="avatar av-bot">B</div>
+        <div>
+          <div style="font-weight:600; font-size: 0.9rem;">Generic Brand Bot</div>
+          <div style="font-size: 0.7rem; color: var(--text-sec);">Business Account</div>
+        </div>
+      </div>
+      <div class="chat-body">
+        <div class="msg in">
+          HELLO CUSTOMER. BLACK FRIDAY SALE IS HERE. USE CODE 'XYZ' FOR 10% OFF. REPLY STOP TO UNSUBSCRIBE.
+          <div class="status">10:02 AM</div>
+        </div>
+        <div class="msg in">
+          TEMPLATE_ID_402: We missed you. Are you still interested?
+          <div class="status">10:05 AM</div>
+        </div>
+        <div class="msg in" style="color: var(--danger); font-size: 0.8rem; text-align: center; background: transparent;">
+          🚫 This user blocked you.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="simulator-container">
+    <div class="chat-ui reveal" style="transform: rotate(2deg); border-color: var(--wa-green);">
+      <div class="chat-header">
+        <div class="avatar av-human">T</div>
+        <div>
+          <div style="font-weight:600; font-size: 0.9rem;">Sarah from Design</div>
+          <div style="font-size: 0.7rem; color: var(--wa-green);">Online</div>
+        </div>
+      </div>
+      <div class="chat-body">
+        <div class="msg out">
+          Hey Alex, saw you downloaded the guide. Was it helpful?
+          <div class="status">11:20 AM • Read</div>
+        </div>
+        <div class="msg in">
+          Actually yeah, specifically the part about pricing.
+          <div class="status">11:24 AM</div>
+        </div>
+        <div class="msg out">
+          Glad to hear! If you want to dive deeper into that, I'm free Tuesday?
+          <div class="status">11:25 AM • Read</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-side reveal">
+      <div class="icon-box">✓</div>
+      <h2>The Talkflow Way:<br>Automated Authenticity.</h2>
+      <p>
+        We didn't automate the marketing. We automated the logistics of a real conversation.
+      </p>
+      <ul style="margin-top:20px; list-style:none; display:grid; gap:15px; color: #fff;">
+        <li style="display:flex; gap:10px; align-items:center;"><span style="color:var(--wa-green)">✔</span> No stiff templates.</li>
+        <li style="display:flex; gap:10px; align-items:center;"><span style="color:var(--wa-green)">✔</span> Sends from your real number.</li>
+        <li style="display:flex; gap:10px; align-items:center;"><span style="color:var(--wa-green)">✔</span> Natural "typing" delays.</li>
+        <li style="display:flex; gap:10px; align-items:center;"><span style="color:var(--wa-green)">✔</span> Automation stops when they reply.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="section-title reveal">
+    <h2>Why it works</h2>
+    <p>Engineered to respect the human on the other side of the screen.</p>
+  </div>
+
+  <div class="grid-3d">
+    <div class="card-3d reveal">
+      <div class="icon-box">📱</div>
+      <h3>Native Device</h3>
+      <p>Messages are sent via a native instance on a real phone, not a server farm. This ensures high deliverability and trust.</p>
+    </div>
+    <div class="card-3d reveal">
+      <div class="icon-box">⚡</div>
+      <h3>Smart Interrupt</h3>
+      <p>The second a human replies, Talkflow pauses all sequences. You jump in to close the deal manually.</p>
+    </div>
+    <div class="card-3d reveal">
+      <div class="icon-box">🌊</div>
+      <h3>Human Pacing</h3>
+      <p>We add randomized delays between messages. It mimics human typing speed, not bot blasting speed.</p>
+    </div>
+  </div>
+</section>
+
+<section id="access">
+  <div class="access-box reveal">
+    <h2>Request Access</h2>
+    <p>We provision accounts selectively to maintain network quality.</p>
+    
+    <form>
+      <input type="text" placeholder="Full Name" required>
+      <input type="email" placeholder="Work Email" required>
+      <textarea placeholder="How do you plan to use Talkflow?" rows="4"></textarea>
+      <button class="btn-primary" style="width:100%; border:none; cursor:pointer; font-size:1rem;">Join Waitlist</button>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 Talkflow Inc. • Built for the Human Era.</p>
+</footer>
+
+<script>
+  // 1. SCROLL REVEAL ANIMATION
+  const observerOptions = {
+    threshold: 0.1,
+    rootMargin: "0px 0px -50px 0px"
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('active');
+      }
+    });
+  }, observerOptions);
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // 2. HERO PARALLAX EFFECT (Floating Bubbles)
+  document.addEventListener('mousemove', (e) => {
+    const bubbles = document.querySelectorAll('.chat-bubble');
+    const x = (window.innerWidth - e.pageX * 2) / 100;
+    const y = (window.innerHeight - e.pageY * 2) / 100;
+
+    bubbles.forEach((bubble, index) => {
+      const speed = (index + 1) * 0.5;
+      bubble.style.transform = `translateX(${x * speed}px) translateY(${y * speed}px) rotate(${index % 2 === 0 ? -5 : 5}deg)`;
+    });
+  });
+
+  // 3. 3D TILT EFFECT FOR CARDS
+  const cards = document.querySelectorAll('.card-3d');
+
+  cards.forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      
+      const rotateX = ((y - centerY) / centerY) * -10; // Max rotation deg
+      const rotateY = ((x - centerX) / centerX) * 10;
+
+      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    });
+
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = `perspective(1000px) rotateX(0) rotateY(0)`;
+    });
+  });
+
+</script>
+
+</body>
+</html>
